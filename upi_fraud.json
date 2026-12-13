@@ -1,0 +1,69 @@
+{
+  "uid": "upi-fraud",
+  "title": "UPI Fraud Monitoring (Live)",
+  "tags": ["upi", "fraud", "streaming"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Transactions (range)",
+      "gridPos": { "h": 4, "w": 5, "x": 0, "y": 0 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "fraud-pg" },
+      "targets": [{ "refId": "A", "format": "table", "editorMode": "code", "rawQuery": true,
+        "rawSql": "SELECT count(*) AS txns FROM transactions WHERE $__timeFilter(event_time)" }]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Fraud alerts (range)",
+      "gridPos": { "h": 4, "w": 5, "x": 5, "y": 0 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "fraud-pg" },
+      "fieldConfig": { "defaults": { "color": { "mode": "fixed", "fixedColor": "red" } }, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "editorMode": "code", "rawQuery": true,
+        "rawSql": "SELECT count(*) AS alerts FROM fraud_alerts WHERE $__timeFilter(alert_time)" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Amount flagged (INR)",
+      "gridPos": { "h": 4, "w": 5, "x": 10, "y": 0 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "fraud-pg" },
+      "fieldConfig": { "defaults": { "unit": "currencyINR" }, "overrides": [] },
+      "targets": [{ "refId": "A", "format": "table", "editorMode": "code", "rawQuery": true,
+        "rawSql": "SELECT coalesce(sum(amount),0) AS flagged FROM fraud_alerts WHERE $__timeFilter(alert_time)" }]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Recall vs ground truth (1h, %)",
+      "gridPos": { "h": 4, "w": 4, "x": 15, "y": 0 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "fraud-pg" },
+      "targets": [{ "refId": "A", "format": "table", "editorMode": "code", "rawQuery": true,
+        "rawSql": "SELECT recall_pct FROM v_detection_summary" }]
+    },
+    {
+      "id": 5, "type": "stat", "title": "Precision vs ground truth (1h, %)",
+      "gridPos": { "h": 4, "w": 5, "x": 19, "y": 0 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "fraud-pg" },
+      "targets": [{ "refId": "A", "format": "table", "editorMode": "code", "rawQuery": true,
+        "rawSql": "SELECT precision_pct FROM v_detection_summary" }]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Transactions per minute",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "fraud-pg" },
+      "targets": [{ "refId": "A", "format": "time_series", "editorMode": "code", "rawQuery": true,
+        "rawSql": "SELECT minute AS time, txn_count AS \"txns\" FROM v_txn_per_minute WHERE $__timeFilter(minute) ORDER BY 1" }]
+    },
+    {
+      "id": 7, "type": "barchart", "title": "Alerts by rule",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "fraud-pg" },
+      "targets": [{ "refId": "A", "format": "table", "editorMode": "code", "rawQuery": true,
+        "rawSql": "SELECT rule, count(*) AS alerts FROM fraud_alerts WHERE $__timeFilter(alert_time) GROUP BY rule ORDER BY 2 DESC" }]
+    },
+    {
+      "id": 8, "type": "table", "title": "Latest alerts",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 12 },
+      "datasource": { "type": "grafana-postgresql-datasource", "uid": "fraud-pg" },
+      "targets": [{ "refId": "A", "format": "table", "editorMode": "code", "rawQuery": true,
+        "rawSql": "SELECT alert_time, user_id, rule, severity, details, amount FROM fraud_alerts WHERE $__timeFilter(alert_time) ORDER BY alert_time DESC LIMIT 50" }]
+    }
+  ]
+}

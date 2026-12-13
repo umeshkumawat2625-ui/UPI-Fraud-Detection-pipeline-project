@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: FraudPG
+    uid: fraud-pg
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: fraud
+    isDefault: true
+    jsonData:
+      database: fraud
+      sslmode: disable
+      postgresVersion: 1600
+    secureJsonData:
+      password: fraud
